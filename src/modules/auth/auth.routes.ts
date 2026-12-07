@@ -23,7 +23,11 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         tags: ['Auth'],
         summary: 'Register a new user',
         body: registerBodySchema,
-        response: { 201: userResponseSchema, 409: errorResponseSchema },
+        response: {
+          201: userResponseSchema,
+          400: errorResponseSchema,
+          409: errorResponseSchema,
+        },
       },
     },
     async (request, reply) => {
@@ -40,7 +44,11 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         tags: ['Auth'],
         summary: 'Login and receive JWT token',
         body: loginBodySchema,
-        response: { 200: loginResponseSchema, 401: errorResponseSchema },
+        response: {
+          200: loginResponseSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+        },
       },
     },
     async (request, reply) => {
@@ -55,7 +63,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
   app.post(
     '/logout',
     {
-      preHandler: [fastify.authenticate],
+      onRequest: fastify.authenticate,
       schema: {
         tags: ['Auth'],
         summary: 'Logout and invalidate JWT token',
