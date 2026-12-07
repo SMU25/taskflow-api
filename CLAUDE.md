@@ -110,7 +110,7 @@ Docker Compose is available (`docker-compose.yml`) for Postgres + Redis.
 
 - **Validation**: Always use Zod schemas defined in `*.schemas.ts`. Never validate manually inside route handlers.
 - **Type provider**: Use `fastify.withTypeProvider<ZodTypeProvider>()` per-plugin so `request.body` is fully typed.
-- **Auth guard**: every protected plugin does `app.addHook('preHandler', fastify.authenticate)` — it applies to all routes in the file.
+- **Auth guard**: every protected plugin calls `requireAuth(fastify)` (`plugins/auth.ts`) before its routes. It hooks `authenticate` on **`onRequest`** — before schema validation, so an anonymous caller gets 401, never a 400 with schema details — and adds `401: errorResponseSchema` to every route's `response` via `onRoute`. Unknown routes go through `setNotFoundHandler` → the same error envelope.
 - **Membership guard**: routes with `:workspaceId` in the path add `preHandler: fastify.requireMembership('<MIN_ROLE>')` **in the route options, never via `addHook`** — `addHook` would also hit `POST /`, `GET /`, `GET /trash`, which have no `:workspaceId`. See "Authorization layer" below.
 - **Prisma access**: Only inside `*.repository.ts`, imported from `../../lib/prisma`. Never in services/routes.
 - **Imports**: local imports are written **without a file extension** (`'../../lib/prisma'`). This works because `tsconfig` uses `"moduleResolution": "bundler"` and dev runs on `tsx`. Consequence: `tsc` is a **typechecker only** — the production build must go through a bundler (tsup/esbuild), which rewrites specifiers. Never `tsc`-emit and run the output with bare `node`. See `docs/PRINCIPLES.md` → `2026-08-11 · Імпорти без розширення`.
@@ -346,7 +346,7 @@ Integration tests only: `app.inject()` drives the full stack (authenticate → v
 2. `<name>.types.ts` — persistence write-models and shared param shapes (`*Scope`).
 3. `<name>.repository.ts` — `export class <Name>Repository` + a singleton at the bottom. The only Prisma access; translates DB errors (`P2002` → `ConflictError`).
 4. `<name>.service.ts` — `export class <Name>Service { constructor(private readonly repo: <Name>Repository) {} }` + a singleton wiring in the repository. Business logic, throws domain errors.
-5. `<name>.routes.ts` — thin `FastifyPluginAsync` (schema + call service). `app.addHook('preHandler', fastify.authenticate)` once; `preHandler: fastify.requireMembership('<ROLE>')` per route for anything under a workspace.
+5. `<name>.routes.ts` — thin `FastifyPluginAsync` (schema + call service). `requireAuth(fastify)` once; `preHandler: fastify.requireMembership('<ROLE>')` per route for anything under a workspace.
 6. Register in `src/app.ts`: `app.register(<name>Routes, { prefix: '/api/<name>' })` (workspace-scoped modules: `'/api/workspaces/:workspaceId/<name>'`) and add a Swagger tag.
 
 Two traps worth re-reading before you commit:

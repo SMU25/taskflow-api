@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 
-import { AppError } from '../lib/errors.js';
+import { AppError, NotFoundError } from '../lib/errors.js';
 
 interface HttpishError {
   statusCode?: number;
@@ -19,6 +19,13 @@ function asHttpishError(error: unknown): HttpishError {
 }
 
 export function registerErrorHandler(app: FastifyInstance) {
+  // Невідомий роут → той самий конверт помилки, а не дефолтна відповідь Fastify.
+  // Без query-рядка: він може містити те, що не варто віддзеркалювати у відповідь.
+  app.setNotFoundHandler((request) => {
+    const path = request.url.split('?')[0];
+    throw new NotFoundError(`Route ${request.method} ${path} not found`);
+  });
+
   app.setErrorHandler((error, request, reply) => {
     // 1) Наші доменні помилки
     if (error instanceof AppError) {

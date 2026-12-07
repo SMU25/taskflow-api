@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 
+import { requireAuth } from '../../plugins/auth.js';
 import { errorResponseSchema } from '../../schemas/common.schemas.js';
 import {
   createTaskBodySchema,
@@ -17,7 +18,7 @@ import { tasksService } from './tasks.service.js';
 export const taskRoutes: FastifyPluginAsync = async (fastify) => {
   const app = fastify.withTypeProvider<ZodTypeProvider>();
 
-  app.addHook('preHandler', fastify.authenticate);
+  requireAuth(fastify);
 
   app.post(
     '/',

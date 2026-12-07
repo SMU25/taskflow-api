@@ -22,7 +22,8 @@ export const workspaceResponseSchema = WorkspaceSchema.omit({
   deletedAt: true,
 }).extend({
   members: z.array(MembershipSchema),
-  projects: z.array(ProjectSchema),
+  // Тут лише живі проєкти (фільтр у репозиторії) — `deletedAt` завжди null і назовні не потрібен.
+  projects: z.array(ProjectSchema.omit({ deletedAt: true })),
 });
 
 export const workspacesTrashResponseSchema = WorkspaceSchema.extend({

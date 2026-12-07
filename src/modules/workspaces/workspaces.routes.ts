@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 
+import { requireAuth } from '../../plugins/auth';
 import { errorResponseSchema } from '../../schemas/common.schemas';
 import {
   createWorkspaceBodySchema,
@@ -17,7 +18,7 @@ import { workspacesService } from './workspaces.service';
 export const workspaceRoutes: FastifyPluginAsync = async (fastify) => {
   const app = fastify.withTypeProvider<ZodTypeProvider>();
 
-  app.addHook('preHandler', fastify.authenticate);
+  requireAuth(fastify);
 
   app.post(
     '/',
@@ -27,7 +28,12 @@ export const workspaceRoutes: FastifyPluginAsync = async (fastify) => {
         summary: 'Create a new workspace',
         security: [{ bearerAuth: [] }],
         body: createWorkspaceBodySchema,
-        response: { 201: workspaceResponseSchema, 400: errorResponseSchema },
+        response: {
+          201: workspaceResponseSchema,
+          400: errorResponseSchema,
+          // теоретично: дубль slug (P2002), хоча суфікс nanoid робить це майже неможливим
+          409: errorResponseSchema,
+        },
       },
     },
     async (request, reply) => {
